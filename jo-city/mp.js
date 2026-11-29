@@ -65,6 +65,19 @@ function stepSmooth(o){if(o.dx==null)return;const jump=Math.abs(o.tx-o.dx)>400;o
 
 /* ================= HÔTE (Lynn) ================= */
 if(!VIEWER){
+  /* survol du chrono : bouton « +30 s » (chaque clic ajoute 30 s, pour tout le monde) */
+  let hov=false,added=0,addedT=0;const cvs=document.getElementById('game');
+  const gpos=e=>{const r=cvs.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}};
+  const inTimer=p=>p.x>=W-180&&p.x<=W-10&&p.y>=8&&p.y<=124;
+  const inBtn=p=>p.x>=W-150&&p.x<=W-40&&p.y>=94&&p.y<=124;
+  cvs.addEventListener('mousemove',e=>{const p=gpos(e);hov=inTimer(p)&&!!STAGES[game.stage]&&!game.win;cvs.style.cursor=hov&&inBtn(p)?'pointer':''});
+  cvs.addEventListener('mouseleave',()=>{hov=false;cvs.style.cursor=''});
+  cvs.addEventListener('pointerdown',e=>{const p=gpos(e);if(!hov||!inBtn(p))return;e.preventDefault();e.stopImmediatePropagation();
+    if(game.lost&&game.lostWhy==='time'){game.lost=false}
+    game.left+=30*60;added+=30;addedT=120;if(window.SFX)SFX.flag();toast(`+${added>=60?Math.floor(added/60)+' min'+(added%60?' 30':''):'30 s'} au chrono !`)},true);
+  const _r0=render;render=function(){_r0.apply(this,arguments);if(addedT>0&&--addedT===0)added=0;if(!hov)return;
+    ctx.save();ctx.fillStyle='#ffdf00';ctx.strokeStyle='#111';ctx.lineWidth=2.5;ctx.beginPath();ctx.roundRect(W-150,94,110,30,10);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#111';ctx.textAlign='center';ctx.font='20px "Caveat Brush","Comic Sans MS",cursive';ctx.fillText('+30 s',W-95,116);ctx.restore()};
   let code=null,ref=null,others={},gen=0,sendT=null,lastState='',live=false,err='';
   const panel=document.querySelector('.panel');
   const box=document.createElement('div');box.className='slbox';box.style.background='#fff3c2';
@@ -143,9 +156,11 @@ game.lives=LEVELS[LEVEL].lynnLives;
 setSkin(CATS.includes(me.cat)?me.cat:'orange');
 addEventListener('keydown',e=>{if(e.code==='KeyR'||e.code==='KeyT'){e.stopImmediatePropagation()}},true);
 myRef.onDisconnect().remove();
+const _hurt=hurt;hurt=function(){if(ko)return;return _hurt.apply(this,arguments)};
+const _resp=respawn;respawn=function(msg){if(!ko)return _resp.apply(this,arguments);const c=checkpoints[P.cp];P.x=c.x;P.y=c.y-P.h;P.vx=P.vy=0;P.gref=null};
 const send=()=>{const p=posOf();myRef.set({n:me.name,c:me.cat,...p,k:ko?1:0}).catch(()=>{})};
 // plus de vies : le chat devient fantôme et la caméra suit Lynn (pas d'écran « perdu »)
-const _lose=loseLife;loseLife=function(force){if(ko)return;if((P.inv>0&&!force)||game.win||game.lost)return;if(game.lives<=1){game.lives=0;ko=true;P.inv=1e9;if(window.SFX)SFX.lose();toast('K.O. ! Tu regardes Lynn finir la partie.');return}return _lose.apply(this,arguments)};
+const _lose=loseLife;loseLife=function(force){if(ko)return;if((P.inv>0&&!force)||game.win||game.lost)return;if(game.lives<=1){game.lives=0;ko=true;P.inv=0;if(window.SFX)SFX.lose();toast('Plus de vies : tu deviens un fantôme ! Tu traverses les dangers, mais les portes restent fermées.');return}return _lose.apply(this,arguments)};
 setInterval(send,1000/HZ);send();
 ref.child('lynn').on('value',s=>{const d=s.val();if(d)smooth(lynn,d)});
 ref.child('state').on('value',s=>{
@@ -177,21 +192,21 @@ const _step=step;step=function(){
 // Lynn dessinée devant les décors, le chat du viewer par-dessus
 const _hero=drawHero;drawHero=function(){
   stepSmooth(lynn);if(lynn.dx!=null)drawOther('lynn',lynn.dx,lynn.dy,lynn.f||1,lynn.run||0,!!lynn.a,lynn.vy||0,lynn.s||0,game.t,'Lynn',.95);
-  if(ko)return;
+  if(ko){ctx.save();ctx.globalAlpha=.45}
   _hero.apply(this,arguments);
-  ctx.save();ctx.font='14px "Gochi Hand","Comic Sans MS",cursive';const tw=ctx.measureText(me.name).width+12,cx=P.x+P.w/2,y=P.y-26;ctx.fillStyle='#ffdf00';ctx.strokeStyle='#111';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(cx-tw/2,y-15,tw,19,8);ctx.fill();ctx.stroke();ctx.fillStyle='#111';ctx.textAlign='center';ctx.fillText(me.name,cx,y);ctx.restore();
+  if(ko)ctx.restore();
+  ctx.save();ctx.font='14px "Gochi Hand","Comic Sans MS",cursive';const lb=me.name,tw=ctx.measureText(lb).width+12,cx=P.x+P.w/2,y=P.y-26;ctx.fillStyle='#ffdf00';ctx.strokeStyle='#111';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(cx-tw/2,y-15,tw,19,8);ctx.fill();ctx.stroke();ctx.fillStyle='#111';ctx.textAlign='center';ctx.fillText(lb,cx,y);ctx.restore();
 };
 // écrans propres aux viewers
 const _render=render;render=function(){
   game.started=true;
   // K.O. : la caméra suit Lynn
-  if(ko&&lynn.dx!=null)cam.x=Math.max(-300,lynn.dx-W*.38);
   _render.apply(this,arguments);
   ctx.save();ctx.textAlign='center';
   const box=(t1,t2,col)=>{ctx.fillStyle='rgba(13,26,38,.6)';ctx.fillRect(0,0,W,H);ctx.font='64px "Caveat Brush","Comic Sans MS",cursive';ctx.lineWidth=8;ctx.strokeStyle='#111';ctx.strokeText(t1,W/2,H/2-10);ctx.fillStyle=col;ctx.fillText(t1,W/2,H/2-10);ctx.font='22px "Gochi Hand","Comic Sans MS",cursive';ctx.fillStyle='#fff';ctx.fillText(t2,W/2,H/2+30)};
   if(!host)box('CONNEXION…',`Code ${me.code} · si ça dure, vérifie le code sur le live`,'#ffdf00');
   else if(!host.st)box('PRÊT·E !',`Tu es ${me.name}. Attends que Lynn lance la partie…`,'#ffdf00');
-  else if(ko&&!host.lost&&!host.win){ctx.font='26px "Caveat Brush","Comic Sans MS",cursive';ctx.lineWidth=6;ctx.strokeStyle='#111';ctx.strokeText('K.O. ! Tu regardes Lynn finir la partie',W/2,H-80);ctx.fillStyle='#ffdf00';ctx.fillText('K.O. ! Tu regardes Lynn finir la partie',W/2,H-80)}
+  else if(ko&&!host.lost&&!host.win){ctx.font='26px "Caveat Brush","Comic Sans MS",cursive';ctx.lineWidth=6;ctx.strokeStyle='#111';const gt='MODE FANTÔME : tu traverses les dangers';ctx.strokeText(gt,W/2,H-80);ctx.fillStyle='#e8f4ff';ctx.fillText(gt,W/2,H-80)}
   ctx.restore();
 };
 addEventListener('beforeunload',()=>{try{myRef.remove()}catch(e){}});
