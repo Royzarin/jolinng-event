@@ -43,6 +43,7 @@ let me=null;try{me=JSON.parse(sessionStorage.getItem('jcMe')||'null')}catch(e){}
 const qs=new URLSearchParams(location.search).get('rejoindre');
 if(!qs||!me||me.code!==qs.toUpperCase())me=null;
 const VIEWER=!!me;
+if(VIEWER)window.JLQR_POS='midleft';
 
 /* chat (ou Lynn) dessiné à une position donnée, avec son pseudo */
 function drawOther(sk,cx,by,face,run,air,vy,speed,t,label,alpha){
