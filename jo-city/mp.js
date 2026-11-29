@@ -75,6 +75,7 @@ if(!VIEWER){
   cvs.addEventListener('pointerdown',e=>{const p=gpos(e);if(!hov||!inBtn(p))return;e.preventDefault();e.stopImmediatePropagation();
     if(game.lost&&game.lostWhy==='time'){game.lost=false}
     game.left+=30*60;added+=30;addedT=120;if(window.SFX)SFX.flag();toast(`+${added>=60?Math.floor(added/60)+' min'+(added%60?' 30':''):'30 s'} au chrono !`)},true);
+  addEventListener('keydown',e=>{if((e.key==='+'||e.code==='NumpadAdd')&&!(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))&&STAGES[game.stage]&&!game.win){if(game.lost&&game.lostWhy==='time')game.lost=false;game.left+=30*60;added+=30;addedT=120;if(window.SFX)SFX.flag();toast(`+${added>=60?Math.floor(added/60)+' min'+(added%60?' 30':''):'30 s'} au chrono !`)}});
   const _r0=render;render=function(){_r0.apply(this,arguments);if(addedT>0&&--addedT===0)added=0;if(!hov)return;
     ctx.save();ctx.fillStyle='#ffdf00';ctx.strokeStyle='#111';ctx.lineWidth=2.5;ctx.beginPath();ctx.roundRect(W-150,94,110,30,10);ctx.fill();ctx.stroke();
     ctx.fillStyle='#111';ctx.textAlign='center';ctx.font='20px "Caveat Brush","Comic Sans MS",cursive';ctx.fillText('+30 s',W-95,116);ctx.restore()};

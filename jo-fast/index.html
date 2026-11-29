@@ -633,9 +633,10 @@ $('#typer').addEventListener('paste',e=>e.preventDefault()); // pas de copier-co
 const _z=[1,1.25,1.5,1.75,2],_c=String.fromCharCode;
 document.addEventListener('keydown',e=>{
   const c=(e.code||'').slice(-1),m=e.ctrlKey&&e.shiftKey&&!e.metaKey&&!e.altKey,q=_c(65),w=_c(87);
-  if(m&&(c===q||c===w||(e.key||'').toUpperCase()===q||(e.key||'').toUpperCase()===w)){
+  const d=e.code===_c(68,105,103,105,116,49)||e.code===_c(78,117,109,112,97,100,49)?2:e.code===_c(68,105,103,105,116,50)||e.code===_c(78,117,109,112,97,100,50)?1:0;
+  if(m&&(d||c===q||c===w||(e.key||'').toUpperCase()===q||(e.key||'').toUpperCase()===w)){
     e.preventDefault();if(!R||R.over||G.mode!=='host')return;
-    _t((c===q||(e.key||'').toUpperCase()===q)?2:1);return}
+    _t(d||((c===q||(e.key||'').toUpperCase()===q)?2:1));return}
   if(!e.shiftKey||e.ctrlKey||e.metaKey||e.altKey||(e.key!=='ArrowRight'&&e.key!=='ArrowLeft'))return;
   if(G.mode!=='host')return;if(e.target&&e.target.tagName==='INPUT'&&e.target.id!=='typer')return;
   e.preventDefault();const i=Math.max(0,_z.indexOf(G._v||1));G._v=_z[Math.max(0,Math.min(_z.length-1,i+(e.key==='ArrowRight'?1:-1)))];
