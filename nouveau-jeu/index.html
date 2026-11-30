@@ -159,9 +159,11 @@ html,body{width:100%;height:100%;overflow:hidden;background:#111;font-family:sys
 const Q=new URLSearchParams(location.search);
 const CH=(Q.get('ch')||'jolinng').toLowerCase().replace(/^#/,'');   // chaîne Twitch de Lynn
 const ROY=(Q.get('roy')||'royzarin').toLowerCase();                   // pseudo Twitch de Royzarin
-const DELAY=+(Q.get('delay')||5);                                     // secondes avant le hack
+const DELAY=+(Q.get('delay')||(Q.has('apres')||Q.has('fin')?1:5));                                     // secondes avant le hack
 const POLL=+(Q.get('poll')||60);                                      // durée du sondage
 const TEST=Q.has('test');
+const APRES=Q.has('apres');
+const FIN=Q.has('fin');       // ?fin : joue directement la fin (Royzarin déjà VIP)   // ?apres : démarre directement après le décompte
 const $=id=>document.getElementById(id);
 let SP=1;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms/SP));
@@ -446,6 +448,21 @@ async function startHack(){
   boom(); h.classList.add('shake'); setTimeout(()=>h.classList.remove('shake'),450);
   startSiren(.16);
   $('vsad').play().catch(()=>{}); curVid=$('vsad'); $('cats').classList.add('on');
+  if(FIN){
+    $('term').style.display='none'; sirenVol(.08);
+    whoosh(); $('bat').classList.add('in'); $('sup').classList.add('in'); await sleep(2200);
+    phase='wait'; return finale();
+  }
+  if(APRES){
+    $('term').style.display='none'; sirenVol(.05);
+    whoosh(); $('bat').classList.add('in'); $('sup').classList.add('in'); await sleep(1100); boom();
+    await say('bsup','Super Jo',6,900);
+    hideBub('bsup');
+    phase='wait'; report();
+    if(royPending) return finale();
+    $('wait').style.display='block'; sirenVol(.07);
+    return;
+  }
   await runTerm();
   await sleep(500);
   sirenVol(.05);
