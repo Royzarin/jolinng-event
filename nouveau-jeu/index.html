@@ -69,7 +69,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#111;font-family:sys
 #bnon i{background:linear-gradient(90deg,#c01818,#ff5a5a)}
 .bar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-weight:900;font-size:clamp(16px,1.7vw,28px);text-shadow:0 2px 4px #000}
 #ptot{text-align:center;margin-top:1vh;color:#ffbcbc;font-size:clamp(12px,1vw,17px)}
-#wait{position:absolute;left:50%;bottom:31vh;transform:translateX(-50%);z-index:7;font-weight:900;font-size:clamp(16px,1.8vw,30px);background:#ff2a2a;color:#fff;padding:10px 22px;border-radius:14px;display:none;animation:pulse 1.2s infinite;white-space:nowrap}
+#wait{position:absolute;left:0;right:0;margin:0 auto;width:max-content;max-width:92vw;white-space:normal!important;text-align:center;bottom:31vh;z-index:7;font-weight:900;font-size:clamp(16px,1.8vw,30px);background:#ff2a2a;color:#fff;padding:10px 22px;border-radius:14px;display:none;animation:pulse 1.2s infinite;white-space:nowrap}
 
 #cats{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(820px,52vw);z-index:5;opacity:0;transition:opacity .8s}
 #cats.on{opacity:1}
@@ -164,7 +164,9 @@ const POLL=+(Q.get('poll')||60);                                      // durée 
 const TEST=Q.has('test');
 const APRES=Q.has('apres');
 const FIN=Q.has('fin');
-const VOTE=Q.has('vote');     // ?vote : sondage à 200 OUI, décompte 5 s, puis la fin       // ?fin : joue directement la fin (Royzarin déjà VIP)   // ?apres : démarre directement après le décompte
+const VOTE=Q.has('vote');
+const COURT=!Q.has('complet'); // par défaut : version courte (vote de Batman → 5 s à 200 OUI → vocal 6 → fin). ?complet = version longue d'origine
+let LOCKV=false;     // ?vote : sondage à 200 OUI, décompte 5 s, puis la fin       // ?fin : joue directement la fin (Royzarin déjà VIP)   // ?apres : démarre directement après le décompte
 const $=id=>document.getElementById(id);
 let SP=1;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms/SP));
@@ -377,7 +379,7 @@ function onChat(user,text){
     royPending=true; if(phase==='wait') finale();
     return;
   }
-  if(phase==='poll'){
+  if(phase==='poll' && !LOCKV){
     const m=t.match(/^(oui+|non+)\b/); if(m){ votes.set(user,m[1].startsWith('o')?'oui':'non'); renderPollR(); }
   }
 }
@@ -449,6 +451,19 @@ async function startHack(){
   boom(); h.classList.add('shake'); setTimeout(()=>h.classList.remove('shake'),450);
   startSiren(.16);
   $('vsad').play().catch(()=>{}); curVid=$('vsad'); $('cats').classList.add('on');
+  if(COURT && !APRES && !FIN && !VOTE){
+    $('term').style.display='none'; sirenVol(.05);
+    whoosh(); $('bat').classList.add('in'); await sleep(950); boom(); h.classList.add('shake'); setTimeout(()=>h.classList.remove('shake'),450);
+    await sleep(300); whoosh(); $('sup').classList.add('in'); await sleep(1100);
+    await say('bbat','Batman',5);
+    hideBub('bbat');
+    LOCKV=true; await runPoll(5,200);
+    await sleep(1500);
+    $('poll').classList.remove('on');
+    await say('bsup','Super Jo',6,900);
+    hideBub('bsup');
+    phase='wait'; return finale();
+  }
   if(VOTE){
     $('term').style.display='none'; sirenVol(.05);
     whoosh(); $('bat').classList.add('in'); $('sup').classList.add('in'); await sleep(1300);
