@@ -159,11 +159,12 @@ html,body{width:100%;height:100%;overflow:hidden;background:#111;font-family:sys
 const Q=new URLSearchParams(location.search);
 const CH=(Q.get('ch')||'jolinng').toLowerCase().replace(/^#/,'');   // chaîne Twitch de Lynn
 const ROY=(Q.get('roy')||'royzarin').toLowerCase();                   // pseudo Twitch de Royzarin
-const DELAY=+(Q.get('delay')||(Q.has('apres')||Q.has('fin')?1:5));                                     // secondes avant le hack
+const DELAY=+(Q.get('delay')||(Q.has('apres')||Q.has('fin')||Q.has('vote')?1:5));                                     // secondes avant le hack
 const POLL=+(Q.get('poll')||60);                                      // durée du sondage
 const TEST=Q.has('test');
 const APRES=Q.has('apres');
-const FIN=Q.has('fin');       // ?fin : joue directement la fin (Royzarin déjà VIP)   // ?apres : démarre directement après le décompte
+const FIN=Q.has('fin');
+const VOTE=Q.has('vote');     // ?vote : sondage à 200 OUI, décompte 5 s, puis la fin       // ?fin : joue directement la fin (Royzarin déjà VIP)   // ?apres : démarre directement après le décompte
 const $=id=>document.getElementById(id);
 let SP=1;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms/SP));
@@ -347,10 +348,10 @@ function renderPoll(){
   $('ptot').textContent=t+(t>1?' votes':' vote');
   return {o,n,t};
 }
-async function runPoll(){
-  phase='poll'; votes.clear(); renderPoll(); $('poll').classList.add('on'); boom();
+async function runPoll(dur=POLL,preset=0){
+  phase='poll'; votes.clear(); for(let i=0;i<preset;i++) votes.set('viewer_'+i,'oui'); renderPoll(); $('poll').classList.add('on'); boom();
   sirenVol(0); susStart();
-  pollEnd=Date.now()+POLL*1000;
+  pollEnd=Date.now()+dur*1000;
   while(true){
     const left=Math.max(0,Math.ceil((pollEnd-Date.now())/1000));
     $('cd').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
@@ -448,6 +449,14 @@ async function startHack(){
   boom(); h.classList.add('shake'); setTimeout(()=>h.classList.remove('shake'),450);
   startSiren(.16);
   $('vsad').play().catch(()=>{}); curVid=$('vsad'); $('cats').classList.add('on');
+  if(VOTE){
+    $('term').style.display='none'; sirenVol(.05);
+    whoosh(); $('bat').classList.add('in'); $('sup').classList.add('in'); await sleep(1300);
+    await runPoll(5,200);
+    await sleep(1500);
+    $('poll').classList.remove('on');
+    phase='wait'; return finale();
+  }
   if(FIN){
     $('term').style.display='none'; sirenVol(.08);
     whoosh(); $('bat').classList.add('in'); $('sup').classList.add('in'); await sleep(2200);
