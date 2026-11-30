@@ -102,7 +102,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#111;font-family:sys
 <body>
 <iframe id="site" src="../" title="JoLinng Event"></iframe>
 
-<div id="hack">
+<div id="hack" class="on">
   <div id="blue"></div>
   <div id="siren"></div>
   <div id="scan"></div>
@@ -159,14 +159,16 @@ html,body{width:100%;height:100%;overflow:hidden;background:#111;font-family:sys
 const Q=new URLSearchParams(location.search);
 const CH=(Q.get('ch')||'jolinng').toLowerCase().replace(/^#/,'');   // chaîne Twitch de Lynn
 const ROY=(Q.get('roy')||'royzarin').toLowerCase();                   // pseudo Twitch de Royzarin
-const DELAY=+(Q.get('delay')||(Q.has('apres')||Q.has('fin')||Q.has('vote')?1:5));                                     // secondes avant le hack
+const DELAY=+(Q.get('delay')||(Q.has('apres')||Q.has('fin')||Q.has('vote')?1:Q.has('complet')?5:0));                                     // secondes avant le hack
 const POLL=+(Q.get('poll')||60);                                      // durée du sondage
 const TEST=Q.has('test');
 const APRES=Q.has('apres');
 const FIN=Q.has('fin');
 const VOTE=Q.has('vote');
 const COURT=!Q.has('complet'); // par défaut : version courte (vote de Batman → 5 s à 200 OUI → vocal 6 → fin). ?complet = version longue d'origine
-let LOCKV=false;     // ?vote : sondage à 200 OUI, décompte 5 s, puis la fin       // ?fin : joue directement la fin (Royzarin déjà VIP)   // ?apres : démarre directement après le décompte
+let LOCKV=false;
+const DIRECT=COURT && !APRES && !FIN && !VOTE;   // ouvre directement sur l'écran piraté
+if(!DIRECT) document.getElementById('hack').classList.remove('on');     // ?vote : sondage à 200 OUI, décompte 5 s, puis la fin       // ?fin : joue directement la fin (Royzarin déjà VIP)   // ?apres : démarre directement après le décompte
 const $=id=>document.getElementById(id);
 let SP=1;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms/SP));
@@ -442,6 +444,24 @@ async function waitClick(){
 }
 async function startHack(){
   phase='hack'; report();
+  if(DIRECT){
+    const h=$('hack');
+    $('term').style.display='none';
+    $('bat').classList.add('in'); $('sup').classList.add('in');
+    $('vsad').play().catch(()=>{}); curVid=$('vsad'); $('cats').classList.add('on');
+    await waitClick();
+    boom(); h.classList.add('shake'); setTimeout(()=>h.classList.remove('shake'),450);
+    startSiren(.05);
+    await sleep(500);
+    await say('bbat','Batman',5);
+    hideBub('bbat');
+    LOCKV=true; await runPoll(5,200);
+    await sleep(1500);
+    $('poll').classList.remove('on');
+    await say('bsup','Super Jo',6,900);
+    hideBub('bsup');
+    phase='wait'; return finale();
+  }
   try{ ac().resume(); }catch(e){}
   const site=$('site'); site.classList.add('glitch'); noise(.9,.35,300);
   await sleep(1100);
