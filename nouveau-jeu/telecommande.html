@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Télécommande</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#12121c;color:#fff;padding:16px;max-width:520px;margin:auto}
+h1{font-size:22px;margin-bottom:4px}
+.sub{opacity:.65;font-size:14px;margin-bottom:14px}
+.card{background:#1d1d2b;border-radius:16px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:10px;margin-top:10px}
+.st{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #2c2c3e;font-size:15px}
+.st:last-child{border:0}
+.st b{text-align:right}
+.ok{color:#4ee07a}.ko{color:#ff6262}.wait{color:#ffcf4a}
+button{flex:1;min-height:56px;border:0;border-radius:14px;font-size:18px;font-weight:800;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.97)}
+.g{background:#24b552}.r{background:#e23c3c}.b{background:#3a7bff}.o{background:#ff8a1f}.d{background:#3a3a50}
+.big{width:100%;margin-top:10px}
+#bars{margin-top:10px}
+.bar{height:30px;background:#2a2a3c;border-radius:9px;overflow:hidden;position:relative;margin-top:6px}
+.bar i{position:absolute;inset:0 auto 0 0;width:0;transition:width .4s}
+.bar span{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 10px;font-weight:800}
+#log{font-size:13px;opacity:.7;margin-top:8px;min-height:18px}
+small{display:block;opacity:.6;font-size:13px;margin-top:8px;line-height:1.4}
+</style>
+</head>
+<body>
+<h1>🎮 Télécommande de la blague</h1>
+<div class="sub">À ouvrir sur ton téléphone pendant que Lynn a la page ouverte.</div>
+
+<div class="card">
+  <div class="st"><span>Page de Lynn</span><b id="sLynn" class="ko">pas ouverte</b></div>
+  <div class="st"><span>Chat Twitch</span><b id="sChat" class="wait">—</b></div>
+  <div class="st"><span>Étape</span><b id="sPh">—</b></div>
+  <div class="st"><span>Décompte</span><b id="sLeft">—</b></div>
+  <div id="bars">
+    <div class="bar"><i id="iO" style="background:#24b552"></i><span><em>OUI</em><em id="tO">0</em></span></div>
+    <div class="bar"><i id="iN" style="background:#e23c3c"></i><span><em>NON</em><em id="tN">0</em></span></div>
+  </div>
+</div>
+
+<div class="card">
+  <b>Votes (pendant le sondage)</b>
+  <div class="row"><button class="g" data-a="oui" data-k="1">+1 OUI</button><button class="r" data-a="non" data-k="1">+1 NON</button></div>
+  <div class="row"><button class="g" data-a="oui" data-k="10">+10 OUI</button><button class="r" data-a="non" data-k="10">+10 NON</button></div>
+  <button class="o big" data-a="endpoll">⏱ Finir le décompte maintenant</button>
+</div>
+
+<div class="card">
+  <b>Fin de la blague</b>
+  <button class="b big" data-a="roy">💬 Royzarin a écrit la phrase</button>
+  <small>Lance la fin (fond bleu, Royzarin, chats heureux, retour du site). Si tu appuies pendant le décompte, la fin se lance quand il est terminé.</small>
+</div>
+<div id="log"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const NAMES={idle:'site normal (5 s)',hack:'piratage + dialogues',poll:'sondage en cours',wait:'attente de Royzarin',end:'fin ✅'};
+let RC=null, last=0, st=null;
+try{
+  firebase.initializeApp({apiKey:"AIzaSyAvhkSelGSbm9RB5r4Zd7zvn_9kmHverEQ",authDomain:"jolinng-event.firebaseapp.com",databaseURL:"https://jolinng-event-default-rtdb.europe-west1.firebasedatabase.app",projectId:"jolinng-event"});
+  RC=firebase.database().ref('rooms/city-q7hx');
+  RC.child('st').on('value',sn=>{ st=sn.val(); last=Date.now(); render(); },e=>{ $('log').textContent='Firebase refuse la connexion : '+e.message; });
+}catch(e){ $('log').textContent='Firebase indisponible : '+e.message; }
+function render(){
+  const fresh=st && Date.now()-st.ts<15000;
+  $('sLynn').textContent=fresh?'ouverte ✅':'pas ouverte'; $('sLynn').className=fresh?'ok':'ko';
+  if(!st){ return; }
+  $('sChat').textContent=st.chat?'connecté à #'+st.ch+' ✅':'pas connecté ❌'; $('sChat').className=st.chat?'ok':'ko';
+  $('sPh').textContent=NAMES[st.ph]||st.ph;
+  $('sLeft').textContent=st.left==null?'—':st.left+' s';
+  const t=(st.o||0)+(st.n||0);
+  $('iO').style.width=(t?st.o*100/t:0)+'%'; $('iN').style.width=(t?st.n*100/t:0)+'%';
+  $('tO').textContent=st.o||0; $('tN').textContent=st.n||0;
+}
+setInterval(render,2000);
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b||!RC) return;
+  const a=b.dataset.a, k=+(b.dataset.k||1);
+  if(a==='roy' && !confirm('Lancer la fin de la blague ?')) return;
+  RC.child('ctl').push({a,k,t:Date.now()}).then(()=>{ $('log').textContent='Envoyé : '+b.textContent+' ('+new Date().toLocaleTimeString()+')'; })
+    .catch(err=>{ $('log').textContent='Erreur : '+err.message; });
+});
+}
+</script>
+</body>
+</html>
