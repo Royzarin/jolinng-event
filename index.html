@@ -22,11 +22,11 @@ header p{margin:10px 0 0;font-size:clamp(18px,2.4vw,28px);transform:rotate(1deg)
 main{position:relative;z-index:1;flex:1;display:flex;flex-wrap:wrap;gap:clamp(18px,3vw,40px);justify-content:center;align-items:center;align-content:center;width:100%;padding:clamp(24px,4vw,48px) 16px clamp(110px,12vw,170px);max-width:1240px}
 .box{position:relative;isolation:isolate}
 .box::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--fill,#fff);border:4px solid var(--ink);border-radius:22px 14px 26px 16px/16px 24px 14px 22px;filter:url(#crayon)}
-.game{width:min(100%,340px);padding:26px 24px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;text-decoration:none;color:inherit;transition:transform .15s}
+.game{width:min(100%,272px);padding:24px 18px 22px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;text-decoration:none;color:inherit;transition:transform .15s}
 .game:nth-child(odd){transform:rotate(-1.5deg)}.game:nth-child(even){transform:rotate(1.5deg)}
 a.game:hover{transform:rotate(0) scale(1.04)}
 .game h2{margin:0;font-family:"Caveat Brush",cursive;font-weight:400;font-size:38px;line-height:1}
-.game p{margin:0;font-size:19px;line-height:1.3}
+.game p{margin:0;font-size:18px;line-height:1.3}
 .game .ico{width:110px;height:80px}
 .tag{display:inline-block;margin-top:6px;padding:8px 22px;font-size:22px;position:relative;isolation:isolate}
 .tag::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--tagfill,var(--yellow));border:3.5px solid var(--ink);border-radius:14px 20px 12px 18px;filter:url(#crayon);box-shadow:4px 4px 0 var(--ink)}
@@ -88,6 +88,17 @@ footer{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);z-index
     <h2>Tombola</h2>
     <p>Lance le chrono : chaque don pendant le temps donne un ticket, puis tirage au sort automatique.</p>
     <span class="tag">Ouvrir</span>
+  </a>
+  <a class="game box" href="jo-couleur/">
+    <svg class="ico" viewBox="0 0 110 80" aria-hidden="true"><g filter="url(#crayon-soft)" stroke="#111" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M8 14 Q40 4 62 14 T102 12" fill="none" stroke="#111" stroke-width="7"/><path d="M8 14 Q40 4 62 14 T102 12" fill="none" stroke="#fff" stroke-width="3"/>
+      <g stroke-width="2"><circle cx="30" cy="9" r="4.5" fill="#ff3434"/><circle cx="52" cy="11" r="4.5" fill="#2f80ff"/><circle cx="78" cy="15" r="4.5" fill="#2fdc5f"/></g>
+      <rect x="8" y="40" width="94" height="34" rx="10" fill="#e9ebf0"/>
+      <circle cx="32" cy="54" r="10" fill="#ff3434"/><circle cx="55" cy="54" r="10" fill="#2f80ff"/><circle cx="78" cy="54" r="10" fill="#2fdc5f"/>
+      <path d="M27 50 q2 -4 6 -5 M50 50 q2 -4 6 -5 M73 50 q2 -4 6 -5" stroke="#fff" stroke-width="2.5"/></g></svg>
+    <h2>Jo Couleur</h2>
+    <p>Les lumières filent sur le câble : tape le buzzer de la bonne couleur en rythme ! En solo, ou en 1 contre 1 avec un code.</p>
+    <span class="tag">Jouer</span>
   </a>
 </main>
 
