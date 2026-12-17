@@ -116,7 +116,7 @@ h1{margin:0;font:400 clamp(36px,5vw,52px)/1 "Caveat Brush",cursive;color:var(--y
     <p>Les lumières glissent le long du câble. Quand une lumière arrive dans le <b>cercle</b>, tape le buzzer de <b>la même couleur</b>. Plus tu avances, plus il y a de couleurs… et plus ça va vite !</p>
     <div class="dots" id="introDots"></div>
     <div class="row"><button class="big" id="bPlay">Solo</button><button class="big alt" id="b1v1">1 contre 1</button></div>
-    <p class="small">Clavier : touches <b>Q S D F G H</b> (ou 1 à 6) · Échap = pause · Meilleur score : <b id="best">0</b></p>
+    <p class="small">Clavier à deux mains : <b>D F</b> + <b>J K</b>, puis <b>S D F</b> + <b>J K L</b> · Échap = pause · Meilleur score : <b id="best">0</b></p>
   </div>
   <div class="ov" id="ovCount" hidden><div id="cd">3</div></div>
   <div class="ov" id="ovPause" hidden><h2>Pause</h2><button class="big" id="bResume">Reprendre</button></div>
@@ -160,6 +160,7 @@ h1{margin:0;font:400 clamp(36px,5vw,52px)/1 "Caveat Brush",cursive;color:var(--y
 .bz.dn .mk{transform:scale(1.22)}
 .bz.dn .ht{opacity:.15}
 .bz:focus-visible{outline:3px dashed var(--ink);outline-offset:4px;border-radius:50%}
+.bz.rh{margin-left:clamp(10px,3vw,34px)}
 .bz.ok{animation:glow .3s}
 .bz.ok .mk{transform:scale(1.22)}
 .bz.bad{animation:shake .3s}
@@ -184,7 +185,10 @@ const COLORS=[ // ordre d'apparition des couleurs
  {n:'jaune', c:'#ffd60a',d:'#b38b00'},
  {n:'violet',c:'#b15cff',d:'#5d1fa3'},
  {n:'orange',c:'#ff8a1f',d:'#a8500a'}];
-const KEYS=['KeyA','KeyS','KeyD','KeyF','KeyG','KeyH'], LABELS=['Q','S','D','F','G','H'];
+// jeu à deux mains : main gauche D F (puis S D F), main droite J K (puis J K L)
+const KEYMAP={3:['KeyD','KeyF','KeyJ'],4:['KeyD','KeyF','KeyJ','KeyK'],5:['KeyS','KeyD','KeyF','KeyJ','KeyK'],6:['KeyS','KeyD','KeyF','KeyJ','KeyK','KeyL']};
+const keysFor=n=>KEYMAP[Math.max(3,Math.min(6,n))], lab=(i,n)=>keysFor(n)[i].slice(3), leftHand=n=>n>=5?3:2;
+const curN=()=>$('box').children.length||3;
 // niveau : couleurs, tempo (BPM), temps de trajet sur le câble (s), densité des notes, part de croches
 function levelCfg(l){
   const T=[[3,92,2.7,.55,0],[3,100,2.45,.65,0],[4,106,2.3,.65,.08],[4,114,2.1,.72,.14],[5,120,1.95,.72,.18],[5,128,1.8,.78,.24],[6,134,1.65,.8,.28],[6,140,1.5,.84,.32]];
@@ -371,7 +375,7 @@ function wob(cx,cy,rx,ry,j,seed){
     d+='Q'+p[0].toFixed(1)+' '+p[1].toFixed(1)+' '+m[0].toFixed(1)+' '+m[1].toFixed(1); }
   return d+'Z';
 }
-function buzzerSVG(c,i){
+function buzzerSVG(c,i,n){
   const s=31*(i+3), id='h'+i;
   return `<svg viewBox="-6 -4 112 120" aria-hidden="true"><defs>
    <pattern id="${id}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-38)"><rect width="3" height="7" fill="${c.d}"/></pattern>
@@ -387,11 +391,11 @@ function buzzerSVG(c,i){
     <path d="${wob(50,50,41,40,.05,s+1)}" fill="none" stroke="#111" stroke-width="4" stroke-linejoin="round"/>
     <path d="${wob(51,49,42,41,.07,s+5)}" fill="none" stroke="#111" stroke-width="1.6" opacity=".7"/>
     <path d="M24 38 Q29 22 45 18" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".9"/>
-    <text class="lt" x="50" y="62" text-anchor="middle">${LABELS[i]}</text>
+    <text class="lt" x="50" y="62" text-anchor="middle">${lab(i,n)}</text>
    </g></svg>`;
 }
 function buildBox(n,fresh){
-  $('box').innerHTML=COLORS.slice(0,n).map((c,i)=>`<button class="bz${fresh===i?' new':''}" data-i="${i}" style="--c:${c.c};--d:${c.d}" aria-label="buzzer ${c.n} (touche ${LABELS[i]})">${buzzerSVG(c,i)}</button>`).join('');
+  $('box').innerHTML=COLORS.slice(0,n).map((c,i)=>`<button class="bz${fresh===i?' new':''}${i===leftHand(n)?' rh':''}" data-i="${i}" style="--c:${c.c};--d:${c.d}" aria-label="buzzer ${c.n} (touche ${lab(i,n)})">${buzzerSVG(c,i,n)}</button>`).join('');
 }
 buildBox(3);
 
@@ -465,7 +469,8 @@ function levelUp(now){
   sfxLevel();
   const fresh=G.cfg.n>old?G.cfg.n-1:-1;
   buildBox(G.cfg.n,fresh);
-  banner('Niveau '+G.lvl, (fresh>=0?'Nouvelle couleur : '+COLORS[fresh].n+' ('+LABELS[fresh]+')':'Plus vite !')+' · vies remplies ♥');
+  const ks=keysFor(G.cfg.n).map(k=>k.slice(3)), L=leftHand(G.cfg.n);
+  banner('Niveau '+G.lvl, (fresh>=0?'Nouvelle couleur : '+COLORS[fresh].n+' · touches '+ks.slice(0,L).join(' ')+'  |  '+ks.slice(L).join(' '):'Plus vite !')+' · vies remplies ♥');
   hud();
 }
 let bTimer=0;
@@ -584,11 +589,11 @@ addEventListener('keydown',e=>{
   if(e.code==='Escape'||e.code==='KeyP'){ pause(!(G&&G.paused)); return; }
   if(e.target.tagName==='INPUT') return;
   if((e.code==='Space'||e.code==='Enter') && !(G&&G.run) && $('ovCount').hidden && !$('ovStart').hidden){ e.preventDefault(); mode='solo'; start(); return; }
-  let i=KEYS.indexOf(e.code); if(i<0 && /^Digit[1-6]$/.test(e.code)) i=+e.code[5]-1; if(i<0) return;
+  let i=keysFor(curN()).indexOf(e.code); if(i<0 && /^Digit[1-6]$/.test(e.code)) i=+e.code[5]-1; if(i<0) return;
   e.preventDefault(); if(down.has(e.code)) return; down.add(e.code);
   const el=box.children[i]; if(el) el.classList.add('dn'); press(i);
 });
-addEventListener('keyup',e=>{ down.delete(e.code); let i=KEYS.indexOf(e.code); if(i<0 && /^Digit[1-6]$/.test(e.code)) i=+e.code[5]-1; const el=box.children[i]; if(el) el.classList.remove('dn'); });
+addEventListener('keyup',e=>{ down.delete(e.code); let i=keysFor(curN()).indexOf(e.code); if(i<0 && /^Digit[1-6]$/.test(e.code)) i=+e.code[5]-1; const el=box.children[i]; if(el) el.classList.remove('dn'); });
 layout(); draw(0);
 
 /* ================== 1 contre 1 ==================
