@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Jo Couleur · JoLinng Event</title>
-<meta name="claude:search" content="Jo Couleur est un jeu de rythme sur musique, en solo ou en 1 contre 1 avec un code : des lumières de couleur défilent le long d'un câble lumineux et il faut appuyer sur le buzzer de la même couleur au moment où elles arrivent. Le jeu commence avec 3 couleurs puis passe à 4, 5 et 6, de plus en plus vite, avec de la musique et des sons. Style dessiné à la main et colorié au feutre, fond bleu ciel, gros buzzers d'arcade, réglages séparés du volume de la musique et des effets.">
+<meta name="claude:search" content="Jo Couleur est un jeu de rythme sur musique, en solo ou en 1 contre 1 avec un code : des lumières de couleur défilent le long d'un câble lumineux et il faut appuyer sur le buzzer de la même couleur au moment où elles arrivent. Le jeu commence avec 3 couleurs puis passe à 4, 5 et 6, de plus en plus vite, avec de la musique et des sons. En 1 contre 1, le joueur éliminé regarde la partie de l'adversaire en direct. Style dessiné à la main et colorié au feutre, fond bleu ciel, gros buzzers d'arcade, réglages séparés du volume de la musique et des effets.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Gochi+Hand&display=swap" rel="stylesheet">
 <style>
@@ -104,6 +104,9 @@ h1{margin:0;font:400 clamp(36px,5vw,52px)/1 "Caveat Brush",cursive;color:var(--y
 .res .pl.win{background:var(--yellow)}
 #opp{position:absolute;top:10px;right:10px;z-index:2;background:#fff;border:3px solid var(--ink);border-radius:14px 10px 15px 9px;box-shadow:3px 3px 0 var(--ink);padding:4px 14px;text-align:center;min-width:120px}
 #opp[hidden]{display:none}
+#specBar{position:absolute;top:10px;left:50%;transform:translateX(-50%) rotate(-1deg);z-index:2;background:#fff;border:3px solid var(--ink);border-radius:14px 10px 16px 9px;box-shadow:3px 3px 0 var(--ink);padding:4px 16px;font-size:19px;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+#specBar[hidden]{display:none}
+#specBar b{font:400 24px/1 "Caveat Brush",cursive}
 #opp span{display:block;font-size:15px;line-height:1.2}
 #opp b{display:block;font:400 34px/1 "Caveat Brush",cursive}
 #oInfo{color:#d12}
@@ -116,7 +119,7 @@ h1{margin:0;font:400 clamp(36px,5vw,52px)/1 "Caveat Brush",cursive;color:var(--y
     <p>Les lumières glissent le long du câble. Quand une lumière arrive dans le <b>cercle</b>, tape le buzzer de <b>la même couleur</b>. Plus tu avances, plus il y a de couleurs… et plus ça va vite !</p>
     <div class="dots" id="introDots"></div>
     <div class="row"><button class="big" id="bPlay">Solo</button><button class="big alt" id="b1v1">1 contre 1</button></div>
-    <p class="small">Clavier à deux mains : <b>D F</b> + <b>J K</b>, puis <b>S D F</b> + <b>J K L</b> · Échap = pause · Meilleur score : <b id="best">0</b></p>
+    <p class="small">Clavier à deux mains : <b>D F</b> + <b>J K</b>, puis <b>S</b> et <b>L</b> s'ajoutent sur les côtés · Échap = pause · Meilleur score : <b id="best">0</b></p>
   </div>
   <div class="ov" id="ovCount" hidden><div id="cd">3</div></div>
   <div class="ov" id="ovPause" hidden><h2>Pause</h2><button class="big" id="bResume">Reprendre</button></div>
@@ -145,6 +148,7 @@ h1{margin:0;font:400 clamp(36px,5vw,52px)/1 "Caveat Brush",cursive;color:var(--y
     <button class="lnk" id="bQuit1">Quitter</button>
   </div>
   <div class="ov" id="ovWait" hidden><h2 id="waitTitle">Éliminé !</h2><p id="waitTxt"></p></div>
+  <div id="specBar" hidden>👀 Tu regardes la partie de <b id="specName"></b> · son score : <b id="specSc">0</b></div>
   <div id="opp" hidden><span id="oName"></span><b id="oScore">0</b><span id="oInfo"></span></div>
 </div>
 
@@ -185,10 +189,15 @@ const COLORS=[ // ordre d'apparition des couleurs
  {n:'jaune', c:'#ffd60a',d:'#b38b00'},
  {n:'violet',c:'#b15cff',d:'#5d1fa3'},
  {n:'orange',c:'#ff8a1f',d:'#a8500a'}];
-// jeu à deux mains : main gauche D F (puis S D F), main droite J K (puis J K L)
-const KEYMAP={3:['KeyD','KeyF','KeyJ'],4:['KeyD','KeyF','KeyJ','KeyK'],5:['KeyS','KeyD','KeyF','KeyJ','KeyK'],6:['KeyS','KeyD','KeyF','KeyJ','KeyK','KeyL']};
-const keysFor=n=>KEYMAP[Math.max(3,Math.min(6,n))], lab=(i,n)=>keysFor(n)[i].slice(3), leftHand=n=>n>=5?3:2;
+// jeu à deux mains : chaque couleur garde TOUJOURS sa touche
+// rouge D · bleu F · vert J · jaune K · violet S · orange L (les nouvelles arrivent sur les côtés)
+const CKEY=['KeyD','KeyF','KeyJ','KeyK','KeyS','KeyL'];
+const ROW=['KeyS','KeyD','KeyF','KeyJ','KeyK','KeyL'];          // ordre sur le clavier = ordre des buzzers
+const lab=i=>CKEY[i].slice(3);
+const order=n=>ROW.map(k=>CKEY.indexOf(k)).filter(i=>i<n);     // couleurs affichées de gauche à droite
 const curN=()=>$('box').children.length||3;
+const btn=i=>$('box').querySelector('[data-i="'+i+'"]');
+const keyToColor=(code,n)=>{ const i=CKEY.indexOf(code); return i>=0&&i<n?i:-1; };
 // niveau : couleurs, tempo (BPM), temps de trajet sur le câble (s), densité des notes, part de croches
 function levelCfg(l){
   const T=[[3,92,2.7,.55,0],[3,100,2.45,.65,0],[4,106,2.3,.65,.08],[4,114,2.1,.72,.14],[5,120,1.95,.72,.18],[5,128,1.8,.78,.24],[6,134,1.65,.8,.28],[6,140,1.5,.84,.32]];
@@ -375,7 +384,7 @@ function wob(cx,cy,rx,ry,j,seed){
     d+='Q'+p[0].toFixed(1)+' '+p[1].toFixed(1)+' '+m[0].toFixed(1)+' '+m[1].toFixed(1); }
   return d+'Z';
 }
-function buzzerSVG(c,i,n){
+function buzzerSVG(c,i){
   const s=31*(i+3), id='h'+i;
   return `<svg viewBox="-6 -4 112 120" aria-hidden="true"><defs>
    <pattern id="${id}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-38)"><rect width="3" height="7" fill="${c.d}"/></pattern>
@@ -391,11 +400,11 @@ function buzzerSVG(c,i,n){
     <path d="${wob(50,50,41,40,.05,s+1)}" fill="none" stroke="#111" stroke-width="4" stroke-linejoin="round"/>
     <path d="${wob(51,49,42,41,.07,s+5)}" fill="none" stroke="#111" stroke-width="1.6" opacity=".7"/>
     <path d="M24 38 Q29 22 45 18" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".9"/>
-    <text class="lt" x="50" y="62" text-anchor="middle">${lab(i,n)}</text>
+    <text class="lt" x="50" y="62" text-anchor="middle">${lab(i)}</text>
    </g></svg>`;
 }
 function buildBox(n,fresh){
-  $('box').innerHTML=COLORS.slice(0,n).map((c,i)=>`<button class="bz${fresh===i?' new':''}${i===leftHand(n)?' rh':''}" data-i="${i}" style="--c:${c.c};--d:${c.d}" aria-label="buzzer ${c.n} (touche ${lab(i,n)})">${buzzerSVG(c,i,n)}</button>`).join('');
+  $('box').innerHTML=order(n).map(i=>{ const c=COLORS[i]; return `<button class="bz${fresh===i?' new':''}${CKEY[i]==='KeyJ'?' rh':''}" data-i="${i}" style="--c:${c.c};--d:${c.d}" aria-label="buzzer ${c.n} (touche ${lab(i)})">${buzzerSVG(c,i)}</button>`; }).join('');
 }
 buildBox(3);
 
@@ -436,7 +445,7 @@ function scheduleMusic(now){
   }
 }
 function judge(n,quality,now){
-  n.st=quality?1:2; G.judged++;
+  n.st=quality?1:2; G.judged++; G.lastJ=[(G.lastJ?G.lastJ[0]:0)+1,n.c,quality];
   if(quality){
     const pts=quality===2?100:50; G.combo++; G.maxCombo=Math.max(G.maxCombo,G.combo);
     G.score+=pts*Math.min(4,1+Math.floor(G.combo/10)); G.hits++; if(quality===2) G.perfects++;
@@ -454,7 +463,7 @@ function press(i){
   if(!G||!G.run||G.paused||i>=G.cfg.n) return;
   const now=ac.currentTime-G.lat; let bestN=null,bd=9;
   for(const n of G.notes){ if(n.st) continue; const dd=Math.abs(n.t-now); if(dd<bd){bd=dd;bestN=n;} }
-  const el=$('box').children[i];
+  const el=btn(i);
   if(!bestN||bd>WIN_GOOD){ G.combo=0; hud(); sfxTap(); flashBtn(el,'bad'); return; }
   if(bestN.c===i){ judge(bestN,bd<=WIN_PERFECT?2:1,now); flashBtn(el,'ok'); }
   else { judge(bestN,0,now); flashBtn(el,'bad'); }
@@ -469,8 +478,7 @@ function levelUp(now){
   sfxLevel();
   const fresh=G.cfg.n>old?G.cfg.n-1:-1;
   buildBox(G.cfg.n,fresh);
-  const ks=keysFor(G.cfg.n).map(k=>k.slice(3)), L=leftHand(G.cfg.n);
-  banner('Niveau '+G.lvl, (fresh>=0?'Nouvelle couleur : '+COLORS[fresh].n+' · touches '+ks.slice(0,L).join(' ')+'  |  '+ks.slice(L).join(' '):'Plus vite !')+' · vies remplies ♥');
+  banner('Niveau '+G.lvl, (fresh>=0?'Nouvelle couleur : '+COLORS[fresh].n+' (touche '+lab(fresh)+')':'Plus vite !')+' · vies remplies ♥');
   hud();
 }
 let bTimer=0;
@@ -482,9 +490,14 @@ function pop(txt,col){ const [x,y]=at(HITD); G.pops.push({x:x+(Math.random()*40-
 let lastFrame=0;
 function frame(){
   requestAnimationFrame(frame);
+  if(G&&G.spec) return specFrame();
   if(!G||!G.run||G.paused) return;
   const now=ac.currentTime-G.lat, dt=Math.min(.05,now-lastFrame||0); lastFrame=now;
-  if(G.mode==='duel'){ const left=Math.max(0,G.endT-now); $('timer').textContent=Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0'); if(left<=0) return finishDuel(); }
+  if(G.mode==='duel'){ const left=Math.max(0,G.endT-now); $('timer').textContent=Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0'); if(left<=0) return finishDuel();
+    if(ME && now-(G.liveAt||0)>.25){ G.liveAt=now; G.liveSeq=(G.liveSeq||0)+1;   // ce que voit le joueur, pour l'adversaire éliminé
+      ME.live={q:G.liveSeq,t:+G.cfg.t.toFixed(3),n:G.cfg.n,lv:G.lvl,li:G.lives,cb:G.combo,h:G.lastJ||null,
+        ns:G.notes.filter(x=>!x.st||(x.st===2&&now-x.t<.6)).slice(0,18).map(x=>[Math.round((x.t-now)*1000),x.c,x.st])};
+      push(); } }
   if(G.levelling){ if(G.notes.every(n=>n.st)) levelUp(now); }
   if(G.trk) genSlots(now); else { genBars(now); scheduleMusic(now); }
   for(const n of G.notes) if(!n.st && now-n.t>WIN_GOOD){ judge(n,0,now); if(!G.run) return; }
@@ -543,6 +556,7 @@ const show=(id,on)=>{$(id).hidden=!on;};
 const OVS=['ovStart','ovOver','ovPause','ovDuel','ovLobby','ovWait'];
 async function start(seed){
   await initAudio(); newGame(seed); OVS.forEach(i=>show(i,false));
+  $('specBar').hidden=true;
   $('tpill').hidden=mode!=='duel'; $('opp').hidden=mode!=='duel'; renderOpp(); $('bPause').hidden=mode==='duel';
   show('ovCount',true);
   if(!bufs){ $('cd').textContent='…'; await Promise.race([loadTracks(),new Promise(r=>setTimeout(r,12000))]); }
@@ -589,11 +603,11 @@ addEventListener('keydown',e=>{
   if(e.code==='Escape'||e.code==='KeyP'){ pause(!(G&&G.paused)); return; }
   if(e.target.tagName==='INPUT') return;
   if((e.code==='Space'||e.code==='Enter') && !(G&&G.run) && $('ovCount').hidden && !$('ovStart').hidden){ e.preventDefault(); mode='solo'; start(); return; }
-  let i=keysFor(curN()).indexOf(e.code); if(i<0 && /^Digit[1-6]$/.test(e.code)) i=+e.code[5]-1; if(i<0) return;
+  let i=keyToColor(e.code,curN()); if(i<0 && /^Digit[1-6]$/.test(e.code)) i=+e.code[5]-1; if(i<0) return;
   e.preventDefault(); if(down.has(e.code)) return; down.add(e.code);
-  const el=box.children[i]; if(el) el.classList.add('dn'); press(i);
+  const el=btn(i); if(el) el.classList.add('dn'); press(i);
 });
-addEventListener('keyup',e=>{ down.delete(e.code); let i=keysFor(curN()).indexOf(e.code); if(i<0 && /^Digit[1-6]$/.test(e.code)) i=+e.code[5]-1; const el=box.children[i]; if(el) el.classList.remove('dn'); });
+addEventListener('keyup',e=>{ down.delete(e.code); let i=keyToColor(e.code,curN()); if(i<0 && /^Digit[1-6]$/.test(e.code)) i=+e.code[5]-1; const el=btn(i); if(el) el.classList.remove('dn'); });
 layout(); draw(0);
 
 /* ================== 1 contre 1 ==================
@@ -699,16 +713,44 @@ function renderOpp(){
 }
 function finishDuel(){
   if(!G.run) return; G.run=false;
-  const out=G.lives<=0; stopMusic(); sfxOver();
-  Object.assign(ME,{st:'done',sc:G.score,lv:G.lvl,li:G.lives,mx:G.maxCombo}); lastPush=0; push();
+  const out=G.lives<=0; sfxOver();
+  Object.assign(ME,{st:'done',sc:G.score,lv:G.lvl,li:G.lives,mx:G.maxCombo,live:null}); lastPush=0; push();
   $('waitTitle').textContent=out?'Éliminé !':'Temps écoulé !';
-  if(out){ show('ovWait',true); }
+  if(out && OPP && OPP.st!=='done'){ startSpec(); }
+  else { stopMusic(); if(out) show('ovWait',true); }
   checkResults();
+}
+/* ---- spectateur : on rejoue en direct ce que voit l'adversaire ---- */
+let SP={q:-1,recv:0,lv:0,h:0};
+function startSpec(){
+  G.spec=true; G.notes=[]; G.parts=[]; G.pops=[]; SP={q:-1,recv:0,lv:G.lvl,h:-1};
+  $('specName').textContent=OPP.name; $('specSc').textContent=OPP.sc||0; $('specBar').hidden=false; show('ovWait',false);
+  banner('Éliminé !','Regarde la partie de '+OPP.name);
+}
+function endSpec(){ G.spec=false; $('specBar').hidden=true; stopMusic(); }
+function specFrame(){
+  const now=ac.currentTime, dt=Math.min(.05,now-(SP.last||now)); SP.last=now;
+  const left=Math.max(0,G.endT-now); $('timer').textContent=Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0');
+  const L=OPP&&OPP.live;
+  if(L && L.q!==SP.q){
+    SP.q=L.q; SP.recv=now;
+    if(L.n!==curN()) buildBox(L.n);
+    G.cfg=Object.assign({},G.cfg,{t:L.t,n:L.n});
+    if(L.lv>SP.lv){ SP.lv=L.lv; G.flash=now; }
+    if(L.h && L.h[0]!==SP.h){ const first=SP.h<0; SP.h=L.h[0];
+      if(!first){ const [,c,q]=L.h; if(q){ burst(c); pop(q===2?'Parfait !':'Bien',q===2?'#ffdf00':'#fff'); flashBtn(btn(c),'ok'); } else { pop('Raté','#ff5a5a'); flashBtn(btn(c),'bad'); G.shake=now; } } }
+    $('specSc').textContent=OPP.sc||0;
+  }
+  G.notes=L?L.ns.map(([r,c,st])=>({t:SP.recv+r/1000,c,st})):[];
+  for(const p of G.parts){ p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=420*dt; p.life-=dt; } G.parts=G.parts.filter(p=>p.life>0);
+  for(const p of G.pops){ p.y-=50*dt; p.life-=dt; } G.pops=G.pops.filter(p=>p.life>0);
+  draw(now);
 }
 function checkResults(){
   if(!ME||ME.st!=='done') return;
   const oppDone=!OPP||(OPP.st==='done'&&OPP.r===ME.r)||(OPP.r>ME.r);
-  if(!oppDone){ $('waitTxt').textContent=(OPP.name)+' joue encore… son score : '+(OPP.sc||0); if($('ovOver').hidden) show('ovWait',true); return; }
+  if(!oppDone){ $('waitTxt').textContent=(OPP.name)+' joue encore… son score : '+(OPP.sc||0); if($('ovOver').hidden && !G.spec) show('ovWait',true); return; }
+  if(G&&G.spec) endSpec();
   show('ovWait',false); showResults();
 }
 function showResults(){
@@ -732,6 +774,7 @@ function renderRematch(){
   $('overMsg').textContent=OPP?(OPP.r===ME.r&&OPP.ready?'La revanche commence…':'En attente de '+OPP.name+'… (il doit cliquer sur Rejouer)'):'Ton adversaire a quitté la partie.';
 }
 function quitDuel(){
+  if(G&&G.spec) endSpec();
   if(NET) NET.leave(); NET=null; ME=null; OPP=null; mode='solo';
   if(G){ G.run=false; stopMusic(); } OVS.forEach(i=>show(i,false)); show('ovStart',true);
   $('opp').hidden=true; $('tpill').hidden=true; $('bPause').hidden=false; $('bAgain').disabled=false; $('bAgain').textContent='Rejouer';
